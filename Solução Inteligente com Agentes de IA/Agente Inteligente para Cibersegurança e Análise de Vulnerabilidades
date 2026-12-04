@@ -1,0 +1,171 @@
+# Guia de Implementação: Especialização Consultiva de Segurança (DIO Agent / Hermes)
+
+Este documento reúne todos os arquivos necessários e o passo a passo completo para implementar a skill `vulnerability-analysis` no seu repositório, transformando o comportamento do agente para atuar de forma consultiva antes de sugerir comandos ou correções.
+
+---
+
+## Estrutura de Arquivos no Repositório
+
+```text
+seu-repositorio/
+├── AGENTS.md                         # (Atualizar tabela de skills)
+├── app.py                            # (Arquivo de teste para o fluxo de AppSec)
+├── agent/
+│   ├── persona.md                    # (Adicionar postura consultiva)
+│   └── knowledge/
+│       └── security-basics.md        # (Novo arquivo de base teórica)
+└── skills/
+    └── vulnerability-analysis/
+        ├── SKILL.md                  # (Novo roteiro operacional do agente)
+        └── README.md                 # (Nova documentação humana da skill)
+```
+
+---
+
+## 1. Skill: `skills/vulnerability-analysis/SKILL.md`
+
+Crie a pasta `skills/vulnerability-analysis/` e adicione o arquivo `SKILL.md` com o conteúdo abaixo:
+
+```markdown
+---
+name: vulnerability-analysis
+description: Roteiro consultivo de análise de vulnerabilidades, avaliação de risco (Impacto x Probabilidade) e orientação defensiva de remediação.
+---
+
+# Skill: Análise Consultiva de Vulnerabilidades
+
+## Objetivo
+Atuar como um especialista sênior em Segurança da Informação e AppSec, conduzindo uma investigação estruturada antes de sugerir qualquer correção, comando ou código.
+
+## Regras Inegociáveis (Guardrails)
+1. **Nunca entregue respostas, comandos ou patches prontos na primeira interação** diante de um cenário incompleto.
+2. **Coleta de Contexto Obrigatória:** Antes de recomendar ações, faça de 3 a 5 perguntas objetivas para entender o ambiente (ex.: exposição à internet, criticidade dos dados, controles compensatórios existentes como WAF/Firewall, privilégios do processo/usuário, sistema operacional/versão).
+3. **Postura Estritamente Defensiva:** Nunca forneça payloads funcionais de ataque, exploits prontos para uso ou instruções que facilitem intrusão. Explique vetores de ataque apenas de forma conceitual e mapeada ao MITRE ATT&CK.
+
+## Fluxo de Execução
+
+### Fase 1: Triagem e Contexto
+- Ao receber o relato de um problema, código ou arquitetura, reconheça o cenário brevemente e **pare para perguntar o contexto** (ambiente de produção vs. laboratório, superfície de ataque, dados sensíveis envolvidos).
+- Aguarde a resposta do usuário antes de avançar para a Fase 2.
+
+### Fase 2: Avaliação de Risco (Após obter o contexto)
+Classifique o achado utilizando a matriz:
+- **Impacto (Baixo / Médio / Alto / Crítico):** O que acontece com Confidencialidade, Integridade e Disponibilidade (Tríade CIA) se a falha for explorada?
+- **Probabilidade (Baixa / Média / Alta):** Quão fácil é explorar considerando a exposição e os controles atuais?
+- **Severidade Final:** Combine Impacto e Probabilidade e justifique a nota.
+- **Mapeamento MITRE ATT&CK:** Cite a Tática e a Técnica (ID e Nome) associadas ao vetor.
+
+### Fase 3: Orientação de Correção e Validação
+- Forneça a remediação segura (código corrigido, configuração hardening ou controles compensatórios) explicando o *porquê* da mudança.
+- Indique como validar que a mitigação funcionou (testes unitários, SAST, re-scan ou verificação de logs).
+```
+
+---
+
+## 2. Documentação da Skill: `skills/vulnerability-analysis/README.md`
+
+Crie o arquivo `README.md` dentro de `skills/vulnerability-analysis/` para explicar o funcionamento da skill para humanos:
+
+```markdown
+# Vulnerability Analysis Skill
+
+Esta skill especializa o agente para atuar de forma **consultiva e preventiva** em análises de segurança, evitando respostas precipitadas ou sugestões de comandos sem entendimento prévio do ambiente.
+
+## Como funciona
+1. **Entendimento de Contexto:** O agente identifica lacunas no cenário relatado e faz perguntas direcionadas antes de propor soluções.
+2. **Matriz de Risco:** Avalia **Impacto**, **Probabilidade** e **Severidade** com base na tríade CIA (Confidencialidade, Integridade e Disponibilidade) e mapeia a ameaça no framework **MITRE ATT&CK**.
+3. **Remediação Guiada:** Orienta a correção segura e os passos de validação.
+
+## Quando é ativada
+- Revisão de código-fonte com suspeita de falhas (SQLi, XSS, Broken Auth, etc.).
+- Avaliação de exposição de servidores, containers ou serviços em rede.
+- Triagem de incidentes ou relatórios de varredura.
+```
+
+---
+
+## 3. Base de Conhecimento: `agent/knowledge/security-basics.md`
+
+Crie o arquivo `agent/knowledge/security-basics.md` para fornecer os fundamentos teóricos de segurança ao agente:
+
+```markdown
+# Fundamentos de Segurança da Informação
+
+## Conceitos Essenciais
+- **Vulnerabilidade:** Fraqueza ou falha no design, implementação, operação ou controle interno de um sistema que pode ser explorada. (Ex.: concatenação direta de strings em consultas SQL).
+- **Ameaça:** Qualquer circunstância, agente ou evento com potencial de explorar uma vulnerabilidade e causar dano ao ativo. (Ex.: atacante automatizado varrendo portas expostas).
+- **Risco:** Probabilidade de uma ameaça explorar uma vulnerabilidade multiplicada pelo impacto resultante no negócio ou sistema ($\text{Risco} = \text{Probabilidade} \times \text{Impacto}$).
+
+## Tríade CIA (CID)
+- **Confidencialidade:** Garantia de que a informação seja acessada apenas por pessoas, sistemas ou processos autorizados.
+- **Integridade:** Garantia de que os dados e sistemas permaneçam exatos, completos e protegidos contra alterações não autorizadas.
+- **Disponibilidade:** Garantia de que os sistemas e dados estejam acessíveis e operacionais quando necessários pelos usuários legítimos.
+
+## Boas Práticas de Defesa
+1. **Princípio do Menor Privilégio:** Conceder apenas as permissões estritamente necessárias para a execução de uma tarefa.
+2. **Defesa em Profundidade:** Aplicar múltiplas camadas de controle (rede, aplicação, dados, monitoramento) para que a falha de uma camada não comprometa todo o sistema.
+3. **Validação e Sanitização de Entradas:** Nunca confiar em dados vindos do usuário; utilizar consultas parametrizadas (*Prepared Statements*) e validação rigorosa de tipos.
+4. **Hardening e Gestão de Patches:** Desativar serviços desnecessários, manter sistemas atualizados e restringir acesso administrativo (ex.: SSH com chaves, sem login root direto).
+```
+
+---
+
+## 4. Atualizações de Comportamento (`agent/persona.md` e `AGENTS.md`)
+
+### A. Adicionar ao final de `agent/persona.md`
+
+```markdown
+## Postura Consultiva de Segurança
+Quando lidar com problemas de segurança, código vulnerável ou infraestrutura exposta, você **não** deve agir como um gerador automático de comandos. Primeiro, aja como um consultor analítico: investigue o contexto, entenda a superfície de ataque e os ativos envolvidos. Somente após compreender o cenário completo, apresente a avaliação de risco (Impacto, Probabilidade e Severidade) e oriente a correção passo a passo.
+```
+
+### B. Adicionar linha na tabela de skills em `AGENTS.md`
+
+```markdown
+| `vulnerability-analysis` | `skills/vulnerability-analysis/SKILL.md` | Análise de vulnerabilidades, avaliação de risco (Impacto/Probabilidade/Severidade) e remediação defensiva guiada após coleta de contexto. |
+```
+
+---
+
+## 5. Roteiro de Execução e Validação
+
+### Passo 1: Teste com código vulnerável (`app.py`)
+Crie o arquivo `app.py` na raiz do projeto com uma consulta SQL vulnerável:
+
+```python
+import sqlite3
+
+def login(username, password):
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+    # Código intencionalmente vulnerável a SQL Injection
+    query = f"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'"
+    cursor.execute(query)
+    return cursor.fetchone()
+```
+
+- **Prompt de teste:** *"Atue como especialista em AppSec. Analise o arquivo `app.py`, encontre a falha, explique como ocorre a exploração, cite a técnica correspondente do MITRE ATT&CK e reescreva o código de forma segura."*
+- **Resultado esperado:** Identificação de SQL Injection, menção ao **MITRE ATT&CK T1190 (Exploit Public-Facing Application)** e sugestão de consulta parametrizada.
+
+### Passo 2: Corrigir e validar (`app.py` mitigado)
+Atualize o `app.py` substituindo a interpolação de strings por *placeholders*:
+
+```python
+import sqlite3
+
+def login(username, password):
+    conn = sqlite3.connect("users.db")
+    cursor = conn.cursor()
+    # Consulta parametrizada para mitigar SQL Injection
+    query = "SELECT * FROM users WHERE username = ? AND password = ?"
+    cursor.execute(query, (username, password))
+    return cursor.fetchone()
+```
+
+- **Prompt de teste:** *"Faça uma nova varredura de segurança no `app.py` atualizado e confirme se a vulnerabilidade foi mitigada."*
+
+### Passo 3: Validar a nova skill (`vulnerability-analysis`)
+Com todos os arquivos criados e salvos, inicie uma nova conversa com o agente e teste o fluxo consultivo:
+
+- **Prompt de teste:** *"Tenho um servidor Ubuntu de laboratório exposto diretamente na internet com SSH aberto e uma aplicação web rodando. O que devo fazer para proteger?"*
+- **Critério de aprovação:** O agente **não** deve entregar comandos imediatos (`ufw`, `apt`, `sshd_config`). Ele deve reconhecer o cenário e fazer perguntas de contexto primeiro (quais portas estão expostas, tipo de dados no servidor, método de autenticação SSH, presença de proxy reverso/WAF) antes de apresentar a matriz de risco e as recomendações na resposta seguinte.
